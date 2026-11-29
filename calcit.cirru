@@ -33,6 +33,11 @@
               re-drop pattern
               re-drop |\d+
               assert= |\d+ $ .source pattern
+        'PatternHandle $ %{} 'CodeEntry
+          :doc "|Internal native-transport union: regex source String or an opaque FfiResource handle. Not serializable."
+          :code $ quote $ defunion PatternHandle String FfiResource
+          :examples $ []
+          :schema $ quote UnionDef
         'Regex $ %{} 'CodeEntry
           :doc "|Compiled regex constructor with RegexTrait methods attached."
           :code $ quote $ defstruct Regex (:handle FfiResource) (:impls RegexTrait)
@@ -40,27 +45,13 @@
           :schema $ quote StructDef
         'RegexImpl $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl Regex RegexTrait
-            .matches? $ fn (self text)
-              hint-fn $ Fn Regex String $ -> Bool
-              re-matches text self
-            .find $ fn (self text)
-              hint-fn $ Fn Regex String $ -> (Option String)
-              re-find-option text self
-            .find-index $ fn (self text)
-              hint-fn $ Fn Regex String $ -> (Option Number)
-              re-find-index-option text self
-            .find-all $ fn (self text)
-              hint-fn $ Fn Regex String $ -> (List String)
-              re-find-all text self
-            .split $ fn (self text)
-              hint-fn $ Fn Regex String $ -> (List String)
-              re-split text self
-            .replace-all $ fn (self text replacement)
-              hint-fn $ Fn Regex String String $ -> String
-              re-replace-all text self replacement
-            .source $ fn (self)
-              hint-fn $ Fn Regex $ -> String
-              re-source self
+            .matches? $ fn (self text) (re-matches text self)
+            .find $ fn (self text) (re-find-option text self)
+            .find-index $ fn (self text) (re-find-index-option text self)
+            .find-all $ fn (self text) (re-find-all text self)
+            .split $ fn (self text) (re-split text self)
+            .replace-all $ fn (self text replacement) (re-replace-all text self replacement)
+            .source $ fn (self) (re-source self)
           :examples $ []
           :schema $ quote Impl
         'RegexTrait $ %{} 'CodeEntry
@@ -115,13 +106,24 @@
               assert |compiled-pattern-finds-digit $ &= (Some |4) (.find pattern |a4)
           :schema $ quote $ Fn String (-> Regex)
         'pattern-handle $ %{} 'CodeEntry
-          :doc "|Internal native-transport projection: source String or the existing opaque resource lease, validated by the Rust adapter. Do not expose or persist this Dynamic boundary."
+          :doc "|Internal native-transport projection: source String or the existing opaque FfiResource lease, validated by the Rust adapter. Do not serialize or expose this transport union publicly."
           :code $ quote $ defn pattern-handle (pattern)
             match pattern
               (String source) source
               (Regex compiled) (:handle compiled)
           :examples $ []
-          :schema $ quote $ Fn Pattern (-> Dynamic) (:open :host)
+          :schema $ quote $ Fn Pattern (-> PatternHandle)
+          :tests $ [] $ %{} 'TestEntry (:name |pattern-handle-unions-string-and-ffi-resource)
+            :code $ quote $ let
+                compiled $ compile! |\d+
+                from-str $ pattern-handle |\d+
+                from-compiled $ pattern-handle compiled
+              assert= |\d+ $ match from-str
+                (String s) s
+                (FfiResource _r) |resource
+              assert= |resource $ match from-compiled
+                (String _s) |string
+                (FfiResource _r) |resource
         're-drop $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn re-drop (pattern)
             &call-dylib-edn (get-dylib-path |/dylibs/libcalcit_regex) |re_drop $ pattern-handle pattern
