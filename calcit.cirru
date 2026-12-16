@@ -157,10 +157,10 @@
           :code $ quote $ defn re-find-index-option (text pattern)
             let
                 found $ &call-dylib-edn (get-dylib-path |/dylibs/libcalcit_regex) |re_find_index_optional text $ pattern-handle pattern
-              match (try-decode-map-as found Nil)
-                (:ok _) None
-                (:err _)
-                  match (try-decode-map-as found Number)
+              match (nil->option found)
+                (:none) None
+                (:some raw)
+                  match (try-decode-map-as raw Number)
                     (:ok value) (Some value)
                     _ $ raise "|regex native result has unexpected type"
           :examples $ []
@@ -168,15 +168,16 @@
           :schema $ quote $ Fn String Pattern
             -> $ Option Number
             :features :js-ffi
+            :open :decode
         're-find-option $ %{} 'CodeEntry
           :doc "|Find the first match as Option<String>, preserving an empty match as Some empty-string."
           :code $ quote $ defn re-find-option (text pattern)
             let
                 found $ &call-dylib-edn (get-dylib-path |/dylibs/libcalcit_regex) |re_find_optional text $ pattern-handle pattern
-              match (try-decode-map-as found Nil)
-                (:ok _) None
-                (:err _)
-                  match (try-decode-map-as found String)
+              match (nil->option found)
+                (:none) None
+                (:some raw)
+                  match (try-decode-map-as raw String)
                     (:ok value) (Some value)
                     _ $ raise "|regex native result has unexpected type"
           :examples $ []
@@ -184,6 +185,7 @@
           :schema $ quote $ Fn String Pattern
             -> $ Option String
             :features :js-ffi
+            :open :decode
         're-matches $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn re-matches (s pattern)
             decode-map-as
