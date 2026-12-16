@@ -157,12 +157,9 @@
           :code $ quote $ defn re-find-index-option (text pattern)
             let
                 found $ &call-dylib-edn (get-dylib-path |/dylibs/libcalcit_regex) |re_find_index_optional text $ pattern-handle pattern
-              match (nil->option found)
-                (:none) None
-                (:some raw)
-                  match (try-decode-map-as raw Number)
-                    (:ok value) (Some value)
-                    _ $ raise "|regex native result has unexpected type"
+              if (nil? found) None $ match (try-decode-map-as found Number)
+                (:ok value) (Some value)
+                _ $ raise "|regex native result has unexpected type"
           :examples $ []
           :ffi $ {} (:backend :native) (:invoke :sync) (:symbol |re_find_index_optional) (:transport :edn-buffer-v1)
           :schema $ quote $ Fn String Pattern
@@ -174,12 +171,9 @@
           :code $ quote $ defn re-find-option (text pattern)
             let
                 found $ &call-dylib-edn (get-dylib-path |/dylibs/libcalcit_regex) |re_find_optional text $ pattern-handle pattern
-              match (nil->option found)
-                (:none) None
-                (:some raw)
-                  match (try-decode-map-as raw String)
-                    (:ok value) (Some value)
-                    _ $ raise "|regex native result has unexpected type"
+              if (nil? found) None $ match (try-decode-map-as found String)
+                (:ok value) (Some value)
+                _ $ raise "|regex native result has unexpected type"
           :examples $ []
           :ffi $ {} (:backend :native) (:invoke :sync) (:symbol |re_find_optional) (:transport :edn-buffer-v1)
           :schema $ quote $ Fn String Pattern
