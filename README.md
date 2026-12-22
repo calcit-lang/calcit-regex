@@ -4,7 +4,9 @@
 
 ### 使用者影响
 
-正式版 **0.1.23** 配对 Calcit **0.66.0**，正式版 **0.1.22** 配对 Calcit **0.66.0-rc.1**，正式版 **0.1.21** 配对 Calcit **0.65.0-rc.1**，正式版 **0.1.20** 配对 Calcit **0.64.0**，正式版 **0.1.19** 配对 Calcit **0.63.0**，正式版 **0.1.18** 配对 Calcit **0.62.0**；**0.1.17** 配对预发布 Calcit **0.62.0-alpha.4**，升级时请同步工具链并用锁定的 Cargo 依赖重建目标架构的动态库。已发布 **0.1.16** 配对 **0.61.0**。已发布 **0.1.15** 配对 **0.60.1**、**0.1.14** 配对 **0.58.2**、**0.1.13** 配对 **0.58.1**、**0.1.12** 配对 **0.58.0**、**0.1.11** 配对 **0.57.0**、**0.1.10** 配对 **0.53.0**；**0.1.9** 和 **0.1.8** 配对 Calcit **0.52.0**，**0.1.7** 配对 **0.51.0**，**0.1.6** 配对 **0.45.1**。
+正式版 **0.2.0** 配对 Calcit **0.74.4**，在保留原有原生 Rust `regex` 动态库接口（`regex.core`）的同时，新增两个 **100% 纯 Static Core** 便携命名空间：`regex.glob`（通配符与路径 glob 匹配）与 `regex.nfa`（线性时间 Thompson NFA 正则引擎），不依赖原生 dylib 或 JS FFI，可直接在 Native、JS 与 WASM/WASI 三个后端运行。
+
+历史版本：正式版 **0.1.23** 配对 Calcit **0.66.0**，正式版 **0.1.22** 配对 Calcit **0.66.0-rc.1**，正式版 **0.1.21** 配对 Calcit **0.65.0-rc.1**，正式版 **0.1.20** 配对 Calcit **0.64.0**，正式版 **0.1.19** 配对 Calcit **0.63.0**，正式版 **0.1.18** 配对 Calcit **0.62.0**；**0.1.17** 配对预发布 Calcit **0.62.0-alpha.4**，升级时请同步工具链并用锁定的 Cargo 依赖重建目标架构的动态库。已发布 **0.1.16** 配对 **0.61.0**。已发布 **0.1.15** 配对 **0.60.1**、**0.1.14** 配对 **0.58.2**、**0.1.13** 配对 **0.58.1**、**0.1.12** 配对 **0.58.0**、**0.1.11** 配对 **0.57.0**、**0.1.10** 配对 **0.53.0**；**0.1.9** 和 **0.1.8** 配对 Calcit **0.52.0**，**0.1.7** 配对 **0.51.0**，**0.1.6** 配对 **0.45.1**。
 
 `Pattern = String | Regex` 仍接受源码字符串和完整的编译对象。`re-pattern` 返回 `Regex`，原匹配结果、空匹配、缺失值和资源生命周期保持原有合同。`Regex.handle` 从 Dynamic 收窄为 `FfiResource`，编译结果在边界进行受检解码；直接构造 Regex 的调用方须提供有效资源句柄。
 
@@ -76,6 +78,52 @@ regex.core/compile |[
 See [Compiled regex patterns](docs/compiled-patterns.md) for choosing the
 one-shot and compiled APIs, handling `Option`/`Result`, and retaining native
 resource ownership safely. The page is indexed by `calcit docs read/search`.
+
+### Portable Static Core APIs (Native / JS / WASM & WASI)
+
+`regex.glob` 和 `regex.nfa` 为 100% 纯 Static Core 实现（零 dylib、零 JS FFI），可在 Native、JS 与 WASM/WASI 三个后端获得完全一致的线性时间语义：
+
+#### `regex.glob`
+
+- `glob-match?`：`*` 匹配任意字符序列（包含 `/`），`?` 匹配单个字符，支持 `[abc]`、`[a-z]`、`[!abc]` / `[^abc]` 与 `\` 转义。
+- `path-glob-match?`：路径模式，`*` / `?` / `[...]` 仅匹配单个路径段（不跨 `/`），`**` 跨 `/` 匹配，`**/` 匹配零个或多个目录段。
+- `glob-filter` / `path-glob-filter`：按模式过滤 `List String`。
+
+```cirru
+assert= true $ regex.glob/glob-match? |*.cirru |src/main.cirru
+
+assert= true $ regex.glob/path-glob-match? |src/**/*.cirru |src/a/b/main.cirru
+
+assert= false $ regex.glob/path-glob-match? |src/*.cirru |src/a/main.cirru
+
+assert= ([] |a.cirru |b.cirru)
+  regex.glob/glob-filter |*.cirru $ [] |a.cirru |readme.md |b.cirru
+```
+
+#### `regex.nfa`
+
+基于索引 `List` 状态的线性时间 Thompson NFA 正则引擎，免疫灾难性回溯（ReDoS，如 `(a+)+b`）：
+
+- `compile` (`Fn String (-> (Result CompiledPattern String))`)：支持字面量、`.`、`^`、`$`、`*`、`+`、`?`、`|`、`(...)`、`[a-z]` / `[abc]` / `[^...]` 与 `\d` / `\w` / `\s` / `\D` / `\W` / `\S` / 转义；非法语法返回 `Result :err`。
+- `test?`、`full-match?`、`find`、`find-all`、`replace-all`、`re-split`（因 `split` 为 Calcit 内置原语而命名为 `re-split`）以及便捷函数 `re-test?`。
+
+```cirru
+let
+    digits $ .unwrap $ regex.nfa/compile |\d+
+  assert= true $ regex.nfa/test? digits |abc123
+  assert= true $ regex.nfa/full-match? digits |12345
+  assert= |aXbXc $ regex.nfa/replace-all digits |a12b34c |X
+  assert= ([] |a |b |c) (regex.nfa/re-split digits |a12b34c)
+  assert= (Result :ok true) (regex.nfa/re-test? |foo|bar |bazbar)
+```
+
+验证三后端与 Static Core 门禁：
+
+```bash
+calcit calcit.cirru --check-only --ns regex.glob --ns regex.nfa --static-core
+calcit calcit.cirru test --ns regex.glob --backend native,js,wasm --require-match
+calcit calcit.cirru test --ns regex.nfa --backend native,js,wasm --require-match
+```
 
 Compiled patterns use Calcit C-safe opaque resource v1. The dylib keeps each
 `Regex` in a generation-checked registry; Calcit owns the resource lease and

@@ -33,9 +33,10 @@ jobs:
           calcit calcit.cirru edit format
           git diff --exit-code --quiet -- calcit.cirru
           calcit calcit.cirru --check-only
-          calcit calcit.cirru --check-only --all-defs
+          calcit calcit.cirru --check-only --all-defs --include-tests
+          calcit calcit.cirru --check-only --ns regex.glob --ns regex.nfa --static-core
           calcit calcit.cirru fix --workflow strict --verify --format json | jq -e 'if .data.workflow.status == "passed" and .diagnostics == [] then true else ., false end'
-          calcit calcit.cirru --check-only --ns regex.core --ns regex.test --ns regex.util --summary-only --format edn
+          calcit calcit.cirru --check-only --ns regex.core --ns regex.glob --ns regex.nfa --ns regex.test --ns regex.util --summary-only --format edn
           calcit calcit.cirru analyze weak-types --only coverage --summary-only --format edn
           calcit calcit.cirru analyze weak-types --only deprecated-call --summary-only --format edn
 
@@ -59,7 +60,11 @@ jobs:
       - name: Validate Calcit behavior and documentation
         run: |
           calcit calcit.cirru analyze check-examples --ns regex.core
+          calcit calcit.cirru analyze check-examples --ns regex.glob
+          calcit calcit.cirru analyze check-examples --ns regex.nfa
           calcit calcit.cirru test --require-match
+          calcit calcit.cirru test --ns regex.glob --backend native,js,wasm --require-match
+          calcit calcit.cirru test --ns regex.nfa --backend native,js,wasm --require-match
           calcit calcit.cirru docs format-md README.md --check
           calcit calcit.cirru docs format-md docs/compiled-patterns.md --check
           calcit calcit.cirru docs check-md README.md --failures-only
