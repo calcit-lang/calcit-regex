@@ -3,17 +3,14 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |regex
   :entries $ {} $ :default
-    {} (:description |) (:init-fn 'regex.test/main!) (:mode :native) (:reload-fn 'regex.test/main!) (:target :native)
-      :feature-policy $ {}
+    {} (:init-fn 'regex.test/main!) (:mode :native) (:reload-fn 'regex.test/main!) (:target :native)
       :modules $ []
-      :type-slots $ {}
   :files $ {}
     'regex.core $ %{} 'FileEntry
       :defs $ {}
         'Pattern $ %{} 'CodeEntry
           :doc "|A regex source string or an owned compiled Regex. Native resource handles stay inside Regex rather than flowing through public pattern arguments."
           :code $ quote $ defunion Pattern String regex.core/Regex
-          :examples $ []
           :schema $ quote UnionDef
           :tests $ [] $ %{} 'TestEntry (:name |source-and-compiled-patterns-preserve-results)
             :code $ quote $ let
@@ -36,14 +33,12 @@
         'PatternHandle $ %{} 'CodeEntry
           :doc "|Internal native-transport union: regex source String or an opaque FfiResource handle. Not serializable."
           :code $ quote $ defunion PatternHandle String FfiResource
-          :examples $ []
           :schema $ quote UnionDef
         'Regex $ %{} 'CodeEntry
           :doc "|Compiled regex constructor with RegexTrait methods attached."
           :code $ quote $ defstruct Regex (:handle FfiResource) (:impls RegexTrait)
-          :examples $ []
           :schema $ quote StructDef
-        'RegexImpl $ %{} 'CodeEntry (:doc |)
+        'RegexImpl $ %{} 'CodeEntry
           :code $ quote $ defimpl Regex RegexTrait
             .matches? $ fn (self text) (re-matches text self)
             .find $ fn (self text) (re-find-option text self)
@@ -52,7 +47,6 @@
             .split $ fn (self text) (re-split text self)
             .replace-all $ fn (self text replacement) (re-replace-all text self replacement)
             .source $ fn (self) (re-source self)
-          :examples $ []
           :schema $ quote Impl
         'RegexTrait $ %{} 'CodeEntry
           :doc "|Typed methods for reusable compiled regex patterns."
@@ -64,7 +58,6 @@
             .split $ Fn Self String $ -> (List String)
             .replace-all $ Fn Self String String $ -> String
             .source $ Fn Self $ -> String
-          :examples $ []
           :schema $ quote Trait
         'compile $ %{} 'CodeEntry
           :doc "|Compile a regex pattern into Result<Regex, String> without raising on invalid syntax."
@@ -111,7 +104,6 @@
             match pattern
               (String source) source
               (Regex compiled) (:handle compiled)
-          :examples $ []
           :schema $ quote $ Fn Pattern (-> PatternHandle)
           :tests $ [] $ %{} 'TestEntry (:name |pattern-handle-unions-string-and-ffi-resource)
             :code $ quote $ let
@@ -124,33 +116,29 @@
               assert= |resource $ match from-compiled
                 (String _s) |string
                 (FfiResource _r) |resource
-        're-drop $ %{} 'CodeEntry (:doc |)
+        're-drop $ %{} 'CodeEntry
           :code $ quote $ defn re-drop (pattern)
             &call-dylib-edn (get-dylib-path |/dylibs/libcalcit_regex) |re_drop $ pattern-handle pattern
             , &unit
-          :examples $ []
           :schema $ quote $ Fn Pattern (-> Unit)
-        're-find $ %{} 'CodeEntry (:doc |)
+        're-find $ %{} 'CodeEntry
           :code $ quote $ defn re-find (s pattern)
             decode-map-as
               &call-dylib-edn (get-dylib-path |/dylibs/libcalcit_regex) |re_find s $ pattern-handle pattern
               , 'String
-          :examples $ []
           :schema $ quote $ Fn String Pattern (-> String)
-        're-find-all $ %{} 'CodeEntry (:doc |)
+        're-find-all $ %{} 'CodeEntry
           :code $ quote $ defn re-find-all (s pattern)
             decode-map-as
               &call-dylib-edn (get-dylib-path |/dylibs/libcalcit_regex) |re_find_all s $ pattern-handle pattern
               List String
-          :examples $ []
           :schema $ quote $ Fn String Pattern
             -> $ List String
-        're-find-index $ %{} 'CodeEntry (:doc |)
+        're-find-index $ %{} 'CodeEntry
           :code $ quote $ defn re-find-index (s pattern)
             decode-map-as
               &call-dylib-edn (get-dylib-path |/dylibs/libcalcit_regex) |re_find_index s $ pattern-handle pattern
               , 'Number
-          :examples $ []
           :schema $ quote $ Fn String Pattern (-> Number)
         're-find-index-option $ %{} 'CodeEntry
           :doc "|Find the first match index as Option<Number> instead of using -1 as a sentinel."
@@ -160,7 +148,6 @@
               if (nil? found) None $ match (try-decode-map-as found Number)
                 (:ok value) (Some value)
                 _ $ raise "|regex native result has unexpected type"
-          :examples $ []
           :ffi $ {} (:backend :native) (:invoke :sync) (:symbol |re_find_index_optional) (:transport :edn-buffer-v1)
           :schema $ quote $ Fn String Pattern
             -> $ Option Number
@@ -174,30 +161,26 @@
               if (nil? found) None $ match (try-decode-map-as found String)
                 (:ok value) (Some value)
                 _ $ raise "|regex native result has unexpected type"
-          :examples $ []
           :ffi $ {} (:backend :native) (:invoke :sync) (:symbol |re_find_optional) (:transport :edn-buffer-v1)
           :schema $ quote $ Fn String Pattern
             -> $ Option String
             :features :js-ffi
             :open :decode
-        're-matches $ %{} 'CodeEntry (:doc |)
+        're-matches $ %{} 'CodeEntry
           :code $ quote $ defn re-matches (s pattern)
             decode-map-as
               &call-dylib-edn (get-dylib-path |/dylibs/libcalcit_regex) |re_matches s $ pattern-handle pattern
               , 'Bool
-          :examples $ []
           :schema $ quote $ Fn String Pattern (-> Bool)
         're-pattern $ %{} 'CodeEntry
           :doc "|Compile a source string into the public Regex wrapper. Invalid syntax still raises; automatic lease ownership and re-drop compatibility behavior are preserved."
           :code $ quote $ defn re-pattern (pattern) (compile! pattern)
-          :examples $ []
           :schema $ quote $ Fn String (-> Regex)
-        're-replace-all $ %{} 'CodeEntry (:doc |)
+        're-replace-all $ %{} 'CodeEntry
           :code $ quote $ defn re-replace-all (s pattern next)
             decode-map-as
               &call-dylib-edn (get-dylib-path |/dylibs/libcalcit_regex) |re_replace_all s (pattern-handle pattern) next
               , 'String
-          :examples $ []
           :schema $ quote $ Fn String Pattern String (-> String)
         're-source $ %{} 'CodeEntry
           :doc "|Read the source string from a String or compiled Regex pattern."
@@ -205,22 +188,19 @@
             decode-map-as
               &call-dylib-edn (get-dylib-path |/dylibs/libcalcit_regex) |re_source $ pattern-handle pattern
               , 'String
-          :examples $ []
           :ffi $ {} (:backend :native) (:invoke :sync) (:symbol |re_source) (:transport :edn-buffer-v1)
           :schema $ quote $ Fn Pattern (-> String)
-        're-split $ %{} 'CodeEntry (:doc |)
+        're-split $ %{} 'CodeEntry
           :code $ quote $ defn re-split (s pattern)
             decode-map-as
               &call-dylib-edn (get-dylib-path |/dylibs/libcalcit_regex) |re_split s $ pattern-handle pattern
               List String
-          :examples $ []
           :schema $ quote $ Fn String Pattern
             -> $ List String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns regex.core
-          :require
-            regex.$meta :refer $ calcit-dirname
-            regex.util :refer $ get-dylib-path
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns regex.core $ :require
+          regex.$meta :refer $ calcit-dirname
+          regex.util :refer $ get-dylib-path
     'regex.glob $ %{} 'FileEntry
       :defs $ {}
         'ClosureAcc $ %{} 'CodeEntry
@@ -228,26 +208,22 @@
           :code $ quote $ defstruct ClosureAcc
             :active $ List Number
             :accepted Bool
-          :examples $ []
           :schema $ quote StructDef
         'GlobClassParse $ %{} 'CodeEntry
           :doc "|Internal result of parsing a glob character class."
           :code $ quote $ defstruct GlobClassParse (:negated Bool)
             :ranges $ List GlobRange
             :next-idx Number
-          :examples $ []
           :schema $ quote StructDef
         'GlobNfa $ %{} 'CodeEntry
           :doc "|Compiled glob automaton with indexed states and entry state id."
           :code $ quote $ defstruct GlobNfa
             :states $ List GlobState
             :start Number
-          :examples $ []
           :schema $ quote StructDef
         'GlobRange $ %{} 'CodeEntry
           :doc "|Inclusive character code range [lo, hi] inside a glob character class."
           :code $ quote $ defstruct GlobRange (:lo Number) (:hi Number)
-          :examples $ []
           :schema $ quote StructDef
         'GlobState $ %{} 'CodeEntry
           :doc "|Compiled NFA state for linear-time glob matching."
@@ -255,7 +231,6 @@
             :class Bool (List GlobRange) Number
             :class-non-sep Bool (List GlobRange) Number
             :split Number Number
-          :examples $ []
           :schema $ quote EnumDef
         'GlobToken $ %{} 'CodeEntry (:doc "|Parsed token of a glob pattern.")
           :code $ quote $ defenum GlobToken (:lit Number) (:any) (:any-non-sep)
@@ -264,7 +239,6 @@
             :star-any
             :star-non-sep
             :globstar-dir
-          :examples $ []
           :schema $ quote EnumDef
         'class-match? $ %{} 'CodeEntry
           :doc "|Check whether char code ch matches a possibly negated character class."
@@ -272,7 +246,6 @@
             let
                 hit $ range-list-match? ranges ch
               if negated (not hit) hit
-          :examples $ []
           :schema $ quote $ Fn Bool (List GlobRange) Number (-> Bool)
         'compile-glob $ %{} 'CodeEntry
           :doc "|Compile a glob pattern string into a linear-time GlobNfa."
@@ -288,7 +261,6 @@
               go
                 &- (&list:count tokens) 1
                 , init-states 0
-          :examples $ []
           :schema $ quote $ Fn String Bool (-> GlobNfa)
         'compile-glob-token $ %{} 'CodeEntry
           :doc "|Compile a single GlobToken into states transitioning to next-state."
@@ -349,7 +321,6 @@
                     s3 $ &list:append s2 $ GlobState :lit 47 s-id
                     s4 $ &list:append s3 $ GlobState :any-non-sep loop-id
                   GlobNfa :states s4 :start s-id
-          :examples $ []
           :schema $ quote $ Fn (List GlobState) GlobToken Number (-> GlobNfa)
         'glob-closure $ %{} 'CodeEntry
           :doc "|Compute epsilon closure of seed states in a GlobNfa."
@@ -377,7 +348,6 @@
                                   recur st2 next-visited active accepted
                               _ $ recur rest-stack next-visited (&list:append active sid) accepted
               go seeds init-visited ([]) false
-          :examples $ []
           :schema $ quote $ Fn (List GlobState) (List Number) (-> ClosureAcc)
         'glob-filter $ %{} 'CodeEntry
           :doc "|Filter a list of strings, keeping only items matching the glob pattern."
@@ -458,7 +428,6 @@
                         _ acc
                     recur (&+ i 1) next-acc
               go 0 $ []
-          :examples $ []
           :schema $ quote $ Fn (List GlobState) (List Number) Number
             -> $ List Number
         'make-bool-list $ %{} 'CodeEntry (:doc "|Create a list of n false booleans.")
@@ -467,7 +436,6 @@
                 go $ fn (i acc)
                   if (&>= i n) acc $ recur (&+ i 1) (&list:append acc false)
               go 0 $ []
-          :examples $ []
           :schema $ quote $ Fn Number
             -> $ List Bool
         'parse-glob-class $ %{} 'CodeEntry
@@ -521,7 +489,6 @@
                             &list:append ranges $ GlobRange :lo c1 :hi c1
                             , false
               go init-idx ([]) true
-          :examples $ []
           :schema $ quote $ Fn (List Number) Number Number
             -> $ Option GlobClassParse
         'parse-glob-tokens $ %{} 'CodeEntry
@@ -584,7 +551,6 @@
                       true $ recur (&+ i 1)
                         &list:append acc $ GlobToken :lit c
               go 0 $ []
-          :examples $ []
           :schema $ quote $ Fn (List Number) Bool
             -> $ List GlobToken
         'path-glob-filter $ %{} 'CodeEntry
@@ -643,7 +609,6 @@
                         &<= ch $ :hi r
                       , true $ recur $ &+ i 1
               go 0
-          :examples $ []
           :schema $ quote $ Fn (List GlobRange) Number (-> Bool)
         'run-glob-nfa $ %{} 'CodeEntry
           :doc "|Run a compiled GlobNfa against text in O(|pattern| * |text|) time."
@@ -661,7 +626,6 @@
                         &= (&list:count next-seeds) 0
                         , false $ recur (&+ i 1) (glob-closure states next-seeds)
               go 0 init-cl
-          :examples $ []
           :schema $ quote $ Fn GlobNfa String (-> Bool)
         'skip-stars $ %{} 'CodeEntry
           :doc "|Advance index past any consecutive '*' characters."
@@ -671,7 +635,6 @@
                 &= (&list:nth codes idx) 42
               recur codes (&+ idx 1) len
               , idx
-          :examples $ []
           :schema $ quote $ Fn (List Number) Number Number (-> Number)
         'string-to-codes $ %{} 'CodeEntry
           :doc "|Convert a string into a list of Unicode scalar char codes."
@@ -679,7 +642,6 @@
             let
                 chars $ split s |
               &list:map chars $ fn (ch) (get-char-code ch)
-          :examples $ []
           :schema $ quote $ Fn String
             -> $ List Number
       :ns $ %{} 'NsEntry
@@ -690,7 +652,6 @@
         'CharClassItem $ %{} 'CodeEntry
           :doc "|Element inside a regex character class: inclusive code range or shorthand class."
           :code $ quote $ defenum CharClassItem (:range Number Number) (:digit Bool) (:word Bool) (:space Bool)
-          :examples $ []
           :schema $ quote EnumDef
         'CharMatcher $ %{} 'CodeEntry
           :doc "|Single-character matcher for a Thompson NFA transition."
@@ -699,44 +660,37 @@
             :digit Bool
             :word Bool
             :space Bool
-          :examples $ []
           :schema $ quote EnumDef
         'ClassItemOut $ %{} 'CodeEntry
           :doc "|Internal result of parsing one character-class item."
           :code $ quote $ defstruct ClassItemOut (:item CharClassItem)
             :literal-code $ Option Number
             :next-idx Number
-          :examples $ []
           :schema $ quote StructDef
         'ClosureOut $ %{} 'CodeEntry
           :doc "|Internal result of NFA epsilon closure at a string position."
           :code $ quote $ defstruct ClosureOut
             :active $ List Number
             :matched Bool
-          :examples $ []
           :schema $ quote StructDef
         'CompileOut $ %{} 'CodeEntry
           :doc "|Internal result of compiling an AST node into NFA states."
           :code $ quote $ defstruct CompileOut
             :states $ List NfaState
             :entry Number
-          :examples $ []
           :schema $ quote StructDef
         'CompiledPattern $ %{} 'CodeEntry
           :doc "|Compiled linear-time Thompson NFA regex pattern."
           :code $ quote $ defstruct CompiledPattern (:source String)
             :states $ List NfaState
             :start Number
-          :examples $ []
           :schema $ quote StructDef
         'NfaState $ %{} 'CodeEntry (:doc "|Indexed state of a Thompson NFA.")
           :code $ quote $ defenum NfaState (:match) (:char CharMatcher Number) (:epsilon Number) (:split Number Number) (:anchor-start Number) (:anchor-end Number)
-          :examples $ []
           :schema $ quote EnumDef
         'ParseOut $ %{} 'CodeEntry
           :doc "|Internal parser result carrying an AST node and next index."
           :code $ quote $ defstruct ParseOut (:ast RegexAst) (:next-idx Number)
-          :examples $ []
           :schema $ quote StructDef
         'RegexAst $ %{} 'CodeEntry (:doc "|Parsed regular expression AST.")
           :code $ quote $ defenum RegexAst (:empty) (:matcher CharMatcher) (:anchor-start) (:anchor-end)
@@ -745,12 +699,10 @@
             :star RegexAst
             :plus RegexAst
             :opt RegexAst
-          :examples $ []
           :schema $ quote EnumDef
         'RegexMatch $ %{} 'CodeEntry
           :doc "|A single regex match with matched text and character-indexed [start, end) span."
           :code $ quote $ defstruct RegexMatch (:text String) (:start Number) (:end Number)
-          :examples $ []
           :schema $ quote StructDef
         'class-item-match? $ %{} 'CodeEntry
           :doc "|Check whether char code ch matches a single CharClassItem."
@@ -770,7 +722,6 @@
                 if neg
                   not $ is-space? ch
                   is-space? ch
-          :examples $ []
           :schema $ quote $ Fn CharClassItem Number (-> Bool)
         'class-items-match? $ %{} 'CodeEntry
           :doc "|Check whether char code ch matches any item in a character class."
@@ -782,7 +733,6 @@
                     class-item-match? (&list:nth items i) ch
                     , true $ recur (&+ i 1)
               go 0
-          :examples $ []
           :schema $ quote $ Fn (List CharClassItem) Number (-> Bool)
         'compile $ %{} 'CodeEntry
           :doc "|Compile a regex pattern string into a linear-time Thompson NFA CompiledPattern, returning Result :err on invalid syntax."
@@ -877,7 +827,6 @@
                     in-out $ compile-ast reserved inner split-id
                     patched $ &list:assoc (:states in-out) split-id $ NfaState :split (:entry in-out) next-id
                   CompileOut :states patched :entry $ :entry in-out
-          :examples $ []
           :schema $ quote $ Fn (List NfaState) RegexAst Number (-> CompileOut)
         'find $ %{} 'CodeEntry
           :doc "|Find the first (leftmost-longest) match in text as Option<RegexMatch>."
@@ -957,7 +906,6 @@
                     (:none)
                       recur $ &+ pos 1
               go search-from
-          :examples $ []
           :schema $ quote $ Fn CompiledPattern String (List Number) Number
             -> $ Option RegexMatch
         'full-match? $ %{} 'CodeEntry
@@ -1005,22 +953,18 @@
               (:anchor-start) true
               (:anchor-end) true
               _ false
-          :examples $ []
           :schema $ quote $ Fn RegexAst (-> Bool)
         'is-digit? $ %{} 'CodeEntry (:doc "|Return true if char code is ASCII digit 0-9.")
           :code $ quote $ defn is-digit? (ch)
             and (&>= ch 48) (&<= ch 57)
-          :examples $ []
           :schema $ quote $ Fn Number (-> Bool)
         'is-quantifier? $ %{} 'CodeEntry (:doc "|Return true if char code is '*', '+', or '?'.")
           :code $ quote $ defn is-quantifier? (ch)
             or (&= ch 42) (&= ch 43) (&= ch 63)
-          :examples $ []
           :schema $ quote $ Fn Number (-> Bool)
         'is-space? $ %{} 'CodeEntry (:doc "|Return true if char code is ASCII whitespace.")
           :code $ quote $ defn is-space? (ch)
             or (&= ch 32) (&= ch 9) (&= ch 10) (&= ch 13) (&= ch 12) (&= ch 11)
-          :examples $ []
           :schema $ quote $ Fn Number (-> Bool)
         'is-word? $ %{} 'CodeEntry
           :doc "|Return true if char code is ASCII word character [0-9A-Za-z_]."
@@ -1030,7 +974,6 @@
               and (&>= ch 65) (&<= ch 90)
               and (&>= ch 97) (&<= ch 122)
               &= ch 95
-          :examples $ []
           :schema $ quote $ Fn Number (-> Bool)
         'make-bool-list $ %{} 'CodeEntry (:doc "|Create a list of n false booleans.")
           :code $ quote $ defn make-bool-list (n)
@@ -1038,7 +981,6 @@
                 go $ fn (i acc)
                   if (&>= i n) acc $ recur (&+ i 1) (&list:append acc false)
               go 0 $ []
-          :examples $ []
           :schema $ quote $ Fn Number
             -> $ List Bool
         'match-longest-from $ %{} 'CodeEntry
@@ -1058,7 +1000,6 @@
                           next-best $ if (:matched next-cl) (Some next-pos) best
                         recur next-pos next-cl next-best
               go start-pos init-cl init-best
-          :examples $ []
           :schema $ quote $ Fn (List NfaState) Number (List Number) Number Number
             -> $ Option Number
         'matcher-match? $ %{} 'CodeEntry
@@ -1083,7 +1024,6 @@
                 let
                     hit $ class-items-match? items ch
                   if neg (not hit) hit
-          :examples $ []
           :schema $ quote $ Fn CharMatcher Number (-> Bool)
         'nfa-closure $ %{} 'CodeEntry
           :doc "|Compute epsilon and zero-width anchor closure of NFA states at position pos of text-len."
@@ -1121,7 +1061,6 @@
                               (:char _ _)
                                 recur rest-stack next-visited (&list:append active sid) matched
               go seeds init-visited ([]) false
-          :examples $ []
           :schema $ quote $ Fn (List NfaState) (List Number) Number Number (-> ClosureOut)
         'nfa-step $ %{} 'CodeEntry
           :doc "|Advance active NFA character states by one input character code."
@@ -1137,7 +1076,6 @@
                         _ acc
                     recur (&+ i 1) next-acc
               go 0 $ []
-          :examples $ []
           :schema $ quote $ Fn (List NfaState) (List Number) Number
             -> $ List Number
         'parse-alt $ %{} 'CodeEntry (:doc "|Parse alternation branches separated by '|'.")
@@ -1159,7 +1097,6 @@
                               :next-idx right-out
                         Result :ok $ ParseOut :ast acc-ast :next-idx idx
                   go (:ast first-out) (:next-idx first-out)
-          :examples $ []
           :schema $ quote $ Fn (List Number) Number Number
             -> $ Result ParseOut String
         'parse-atom $ %{} 'CodeEntry
@@ -1197,7 +1134,6 @@
                 true $ Result :ok $ ParseOut :ast
                   RegexAst :matcher $ CharMatcher :literal ch
                   , :next-idx (&+ pos 1)
-          :examples $ []
           :schema $ quote $ Fn (List Number) Number Number
             -> $ Result ParseOut String
         'parse-char-class $ %{} 'CodeEntry
@@ -1250,7 +1186,6 @@
                                       &list:append items $ :item left-out
                                       , false
                 go init-idx ([]) true
-          :examples $ []
           :schema $ quote $ Fn (List Number) Number Number
             -> $ Result ParseOut String
         'parse-class-atom $ %{} 'CodeEntry
@@ -1286,7 +1221,6 @@
                         Result :ok $ ClassItemOut :item (CharClassItem :range 9 9) :literal-code (Some 9) :next-idx nxt
                       true $ Result :ok $ ClassItemOut :item (CharClassItem :range esc esc) :literal-code (Some esc) :next-idx nxt
                 Result :ok $ ClassItemOut :item (CharClassItem :range ch ch) :literal-code (Some ch) :next-idx $ &+ idx 1
-          :examples $ []
           :schema $ quote $ Fn (List Number) Number Number
             -> $ Result ClassItemOut String
         'parse-escape-matcher $ %{} 'CodeEntry
@@ -1308,7 +1242,6 @@
                     (&= ch 116) (CharMatcher :literal 9)
                     true $ CharMatcher :literal ch
                 Result :ok $ ParseOut :ast (RegexAst :matcher m) :next-idx $ &+ pos 1
-          :examples $ []
           :schema $ quote $ Fn (List Number) Number Number
             -> $ Result ParseOut String
         'parse-quantified $ %{} 'CodeEntry
@@ -1339,7 +1272,6 @@
                                 true $ RegexAst :opt ast
                             Result :ok $ ParseOut :ast wrapped :next-idx after-q
                     Result :ok atom-out
-          :examples $ []
           :schema $ quote $ Fn (List Number) Number Number
             -> $ Result ParseOut String
         'parse-regex $ %{} 'CodeEntry
@@ -1355,7 +1287,6 @@
                     &< (:next-idx out) len
                     Result :err "|Unmatched closing ')'"
                     Result :ok $ :ast out
-          :examples $ []
           :schema $ quote $ Fn String
             -> $ Result RegexAst String
         'parse-seq $ %{} 'CodeEntry
@@ -1381,7 +1312,6 @@
                         recur (:next-idx item-out)
                           &list:append items $ :ast item-out
               go pos $ []
-          :examples $ []
           :schema $ quote $ Fn (List Number) Number Number
             -> $ Result ParseOut String
         're-split $ %{} 'CodeEntry
@@ -1471,7 +1401,6 @@
             let
                 chars $ calcit.core/split s |
               &list:map chars $ fn (ch) (get-char-code ch)
-          :examples $ []
           :schema $ quote $ Fn String
             -> $ List Number
         'test? $ %{} 'CodeEntry
@@ -1524,12 +1453,11 @@
         :code $ quote $ ns regex.nfa
     'regex.test $ %{} 'FileEntry
       :defs $ {}
-        'check-equal $ %{} 'CodeEntry (:doc |)
+        'check-equal $ %{} 'CodeEntry
           :code $ quote $ defn check-equal (expected actual)
             assert |values-should-equal $ &= expected actual
-          :examples $ []
           :schema $ quote $ Fn T T (-> Unit) (:generics T)
-        'main! $ %{} 'CodeEntry (:doc |)
+        'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! () (println "|%%%% test for regex") (println "|Test regular expression")
             check-equal true $ re-matches |2 |\d
             check-equal true $ re-matches |23 |\d+
@@ -1566,35 +1494,30 @@
               check-equal |\d+ $ .source compiled
               println |Compiled-regex-methods-passed
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns regex.test
-          :require
-            regex.core :refer $ re-matches re-find-index re-find re-find-all re-split re-replace-all re-pattern compile compile!
-            regex.$meta :refer $ calcit-dirname calcit-filename
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns regex.test $ :require
+          regex.core :refer $ re-matches re-find-index re-find re-find-all re-split re-replace-all re-pattern compile compile!
+          regex.$meta :refer $ calcit-dirname calcit-filename
     'regex.util $ %{} 'FileEntry
       :defs $ {}
-        'get-dylib-ext $ %{} 'CodeEntry (:doc |)
+        'get-dylib-ext $ %{} 'CodeEntry
           :code $ quote $ defmacro get-dylib-ext ()
             match (&get-os) (:macos |.dylib) (:windows |.dll) (_ |.so)
-          :examples $ []
           :ffi $ {} $ :features (#{} :js-ffi)
           :schema $ quote $ Macro
             -> $ Expr String
             :capabilities :platform-read
-        'get-dylib-path $ %{} 'CodeEntry (:doc |)
+        'get-dylib-path $ %{} 'CodeEntry
           :code $ quote $ defn get-dylib-path (p)
             str (or-current-path calcit-dirname) p $ get-dylib-ext
-          :examples $ []
           :ffi $ {} $ :features (#{} :js-ffi)
           :schema $ quote $ Fn String (-> String)
-        'or-current-path $ %{} 'CodeEntry (:doc |)
+        'or-current-path $ %{} 'CodeEntry
           :code $ quote $ defn or-current-path (p)
             if (blank? p) |. p
-          :examples $ []
           :ffi $ {} $ :features (#{} :js-ffi)
           :schema $ quote $ Fn String (-> String)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns regex.util
-          :require $ regex.$meta :refer $ calcit-dirname calcit-filename
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns regex.util $ :require
+          regex.$meta :refer $ calcit-dirname calcit-filename
