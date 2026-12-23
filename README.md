@@ -105,13 +105,14 @@ assert= ([] |a.cirru |b.cirru)
 基于索引 `List` 状态的线性时间 Thompson NFA 正则引擎，免疫灾难性回溯（ReDoS，如 `(a+)+b`）：
 
 - `compile` (`Fn String (-> (Result CompiledPattern String))`)：支持字面量、`.`、`^`、`$`、`*`、`+`、`?`、`|`、`(...)`、`[a-z]` / `[abc]` / `[^...]` 与 `\d` / `\w` / `\s` / `\D` / `\W` / `\S` / 转义；非法语法返回 `Result :err`。
-- `test?`、`full-match?`、`find`、`find-all`、`replace-all`、`re-split`（因 `split` 为 Calcit 内置原语而命名为 `re-split`）以及便捷函数 `re-test?`。
+- `test?`、`full-match?`、`find`、`find-first`、`find-all`、`replace-first`、`replace-all`、`re-split`（因 `split` 为 Calcit 内置原语而命名为 `re-split`）以及便捷函数 `re-test?`。
 
 ```cirru
 let
     digits $ .unwrap $ regex.nfa/compile |\d+
   assert= true $ regex.nfa/test? digits |abc123
   assert= true $ regex.nfa/full-match? digits |12345
+  assert= |aXb34c $ regex.nfa/replace-first digits |a12b34c |X
   assert= |aXbXc $ regex.nfa/replace-all digits |a12b34c |X
   assert= ([] |a |b |c) (regex.nfa/re-split digits |a12b34c)
   assert= (Result :ok true) (regex.nfa/re-test? |foo|bar |bazbar)

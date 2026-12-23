@@ -3,7 +3,7 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |regex
   :entries $ {} $ :default
-    {} (:init-fn 'regex.test/main!) (:mode :native) (:reload-fn 'regex.test/main!) (:target :native)
+    {} (:init-fn 'regex.test/main!) (:reload-fn 'regex.test/main!) (:target :native)
       :modules $ []
   :files $ {}
     'regex.core $ %{} 'FileEntry
@@ -880,18 +880,88 @@
               assert= 2 $ &list:count $ find-all p |a12b345c
           :schema $ quote $ Fn CompiledPattern String
             -> $ List RegexMatch
-          :tests $ [] $ %{} 'TestEntry
-            :name |find-all-collects-non-overlapping-and-zero-width-matches
+          :tests $ []
+            %{} 'TestEntry
+              :name |find-all-collects-non-overlapping-and-zero-width-matches
+              :code $ quote $ do
+                let
+                    p $ .unwrap $ compile |\d+
+                    p-zero $ .unwrap $ compile |a*
+                    ms $ find-all p |a12b345c
+                  assert= 2 $ &list:count ms
+                  assert= (RegexMatch :text |12 :start 1 :end 3) (&list:nth ms 0)
+                  assert= (RegexMatch :text |345 :start 4 :end 7) (&list:nth ms 1)
+                  assert= ([]) (find-all p |none)
+                  assert= 3 $ &list:count $ find-all p-zero |ab
+            %{} 'TestEntry
+              :name |find-all-zero-length-anchors-overlap-and-unicode
+              :code $ quote $ do
+                let
+                    p-alt $ .unwrap $ compile |cat|caterpillar
+                    p-overlap $ .unwrap $ compile |ab|aba
+                    p-zero $ .unwrap $ compile |a*
+                    p-start $ .unwrap $ compile |^
+                    p-end $ .unwrap $ compile |$
+                    p-num $ .unwrap $ compile |\d+
+                  assert=
+                    [] (RegexMatch :text |caterpillar :start 0 :end 11) (RegexMatch :text |cat :start 12 :end 15)
+                    find-all p-alt "|caterpillar cat"
+                  assert=
+                    [] (RegexMatch :text |aba :start 0 :end 3) (RegexMatch :text |ab :start 3 :end 5)
+                    find-all p-overlap |abaab
+                  assert=
+                    [] (RegexMatch :text |a :start 0 :end 1) (RegexMatch :text | :start 1 :end 1) (RegexMatch :text | :start 2 :end 2)
+                    find-all p-zero |ab
+                  assert=
+                    [] $ RegexMatch :text | :start 0 :end 0
+                    find-all p-zero |
+                  assert=
+                    [] $ RegexMatch :text | :start 0 :end 0
+                    find-all p-start |abc
+                  assert=
+                    [] $ RegexMatch :text | :start 3 :end 3
+                    find-all p-end |abc
+                  assert=
+                    [] (RegexMatch :text |12 :start 2 :end 4) (RegexMatch :text |345 :start 6 :end 9)
+                    find-all p-num "|你好12世界345"
+        'find-first $ %{} 'CodeEntry
+          :doc "|Find the first (leftmost-longest) match in text as Option<RegexMatch>. Alias for find."
+          :code $ quote $ defn find-first (pattern text) (regex.nfa/find pattern text)
+          :examples $ [] $ quote
+            let
+                p $ .unwrap $ compile |\d+
+              assert=
+                Some $ RegexMatch :text |42 :start 2 :end 4
+                find-first p |id42x99
+          :schema $ quote $ Fn CompiledPattern String
+            -> $ Option RegexMatch
+          :tests $ [] $ %{} 'TestEntry (:name |find-first-matches-boundaries-and-unicode)
             :code $ quote $ do
               let
-                  p $ .unwrap $ compile |\d+
+                  p-num $ .unwrap $ compile |\d+
+                  p-alt $ .unwrap $ compile |cat|caterpillar
                   p-zero $ .unwrap $ compile |a*
-                  ms $ find-all p |a12b345c
-                assert= 2 $ &list:count ms
-                assert= (RegexMatch :text |12 :start 1 :end 3) (&list:nth ms 0)
-                assert= (RegexMatch :text |345 :start 4 :end 7) (&list:nth ms 1)
-                assert= ([]) (find-all p |none)
-                assert= 3 $ &list:count $ find-all p-zero |ab
+                  p-start $ .unwrap $ compile |^
+                  p-end $ .unwrap $ compile |$
+                assert=
+                  Some $ RegexMatch :text |42 :start 2 :end 4
+                  find-first p-num |id42x99
+                assert= None $ find-first p-num |nodigits
+                assert=
+                  Some $ RegexMatch :text |caterpillar :start 4 :end 15
+                  find-first p-alt "|the caterpillar"
+                assert=
+                  Some $ RegexMatch :text | :start 0 :end 0
+                  find-first p-zero |bbb
+                assert=
+                  Some $ RegexMatch :text | :start 0 :end 0
+                  find-first p-start |abc
+                assert=
+                  Some $ RegexMatch :text | :start 3 :end 3
+                  find-first p-end |abc
+                assert=
+                  Some $ RegexMatch :text |42 :start 2 :end 4
+                  find-first p-num "|你好42世界99"
         'find-from-codes $ %{} 'CodeEntry
           :doc "|Find the leftmost-longest RegexMatch starting at or after search-from."
           :code $ quote $ defn find-from-codes (pattern text codes search-from)
@@ -1337,15 +1407,32 @@
               assert= ([] |a |b |c) (re-split p |a,b;;c)
           :schema $ quote $ Fn CompiledPattern String
             -> $ List String
-          :tests $ [] $ %{} 'TestEntry (:name |re-split-breaks-string-on-matches)
-            :code $ quote $ do
-              let
-                  p $ .unwrap $ compile |[,;]+
-                  p-num $ .unwrap $ compile |\d+
-                assert= ([] |a |b |c) (re-split p |a,b;;c)
-                assert= ([] | |a |) (re-split p |,a,)
-                assert= ([] |abc) (re-split p-num |abc)
-                assert= ([] |a |b |) (re-split p-num |a12b34)
+          :tests $ []
+            %{} 'TestEntry (:name |re-split-breaks-string-on-matches)
+              :code $ quote $ do
+                let
+                    p $ .unwrap $ compile |[,;]+
+                    p-num $ .unwrap $ compile |\d+
+                  assert= ([] |a |b |c) (re-split p |a,b;;c)
+                  assert= ([] | |a |) (re-split p |,a,)
+                  assert= ([] |abc) (re-split p-num |abc)
+                  assert= ([] |a |b |) (re-split p-num |a12b34)
+            %{} 'TestEntry
+              :name |re-split-zero-length-anchors-boundaries-and-unicode
+              :code $ quote $ do
+                let
+                    p-comma $ .unwrap $ compile |,
+                    p-sep $ .unwrap $ compile |[,;]+
+                    p-zero $ .unwrap $ compile |a*
+                    p-start $ .unwrap $ compile |^
+                    p-end $ .unwrap $ compile |$
+                  assert= ([] | |a |b |) (re-split p-comma |,a,b,)
+                  assert= ([] | | |) (re-split p-comma |,,)
+                  assert= ([] |) (re-split p-comma |)
+                  assert= ([] | | |b |) (re-split p-zero |ab)
+                  assert= ([] | |abc) (re-split p-start |abc)
+                  assert= ([] |abc |) (re-split p-end |abc)
+                  assert= ([] "|你好" "|世界" "|测试") (re-split p-sep "|你好,世界;;测试")
         're-test? $ %{} 'CodeEntry
           :doc "|Compile pattern-str and test whether it matches anywhere in text, returning Result<Bool, String>."
           :code $ quote $ defn re-test? (pattern-str text)
@@ -1387,14 +1474,64 @@
                 p $ .unwrap $ compile |\d+
               assert= |aXbXc $ replace-all p |a12b345c |X
           :schema $ quote $ Fn CompiledPattern String String (-> String)
-          :tests $ [] $ %{} 'TestEntry (:name |replace-all-replaces-all-matches)
+          :tests $ []
+            %{} 'TestEntry (:name |replace-all-replaces-all-matches)
+              :code $ quote $ do
+                let
+                    p $ .unwrap $ compile |\d+
+                    p-ws $ .unwrap $ compile |\s+
+                  assert= |aXbXc $ replace-all p |a12b345c |X
+                  assert= |nodigits $ replace-all p |nodigits |X
+                  assert= |a-b-c $ replace-all p-ws "|a   b  c" |-
+            %{} 'TestEntry
+              :name |replace-all-zero-length-anchors-overlap-and-unicode
+              :code $ quote $ do
+                let
+                    p-alt $ .unwrap $ compile |cat|caterpillar
+                    p-zero $ .unwrap $ compile |a*
+                    p-start $ .unwrap $ compile |^
+                    p-end $ .unwrap $ compile |$
+                    p-num $ .unwrap $ compile |\d+
+                  assert= "|dog dog" $ replace-all p-alt "|caterpillar cat" |dog
+                  assert= |XXbX $ replace-all p-zero |ab |X
+                  assert= |X $ replace-all p-zero | |X
+                  assert= "|> abc" $ replace-all p-start |abc "|> "
+                  assert= |abc! $ replace-all p-end |abc |!
+                  assert= "|你好#世界#" $ replace-all p-num "|你好12世界345" |#
+                  assert= | $ replace-all p-num | |X
+        'replace-first $ %{} 'CodeEntry
+          :doc "|Replace the first (leftmost-longest) match of pattern in text with replacement."
+          :code $ quote $ defn replace-first (pattern text replacement)
+            match (regex.nfa/find pattern text)
+              (:none) text
+              (:some m)
+                let
+                    t-len $ &str:count text
+                    prefix $ &str:slice text 0 $ :start m
+                    suffix $ &str:slice text (:end m) t-len
+                  join-string ([] prefix replacement suffix) |
+          :examples $ [] $ quote
+            let
+                p $ .unwrap $ compile |\d+
+              assert= |aXb345c $ replace-first p |a12b345c |X
+          :schema $ quote $ Fn CompiledPattern String String (-> String)
+          :tests $ [] $ %{} 'TestEntry
+            :name |replace-first-replaces-only-first-match-and-handles-edge-cases
             :code $ quote $ do
               let
-                  p $ .unwrap $ compile |\d+
-                  p-ws $ .unwrap $ compile |\s+
-                assert= |aXbXc $ replace-all p |a12b345c |X
-                assert= |nodigits $ replace-all p |nodigits |X
-                assert= |a-b-c $ replace-all p-ws "|a   b  c" |-
+                  p-num $ .unwrap $ compile |\d+
+                  p-alt $ .unwrap $ compile |cat|caterpillar
+                  p-zero $ .unwrap $ compile |a*
+                  p-start $ .unwrap $ compile |^
+                  p-end $ .unwrap $ compile |$
+                assert= |aXb345c $ replace-first p-num |a12b345c |X
+                assert= |nodigits $ replace-first p-num |nodigits |X
+                assert= "|the dog and cat" $ replace-first p-alt "|the caterpillar and cat" |dog
+                assert= |Xbb $ replace-first p-zero |bb |X
+                assert= |X $ replace-first p-zero | |X
+                assert= "|> abc" $ replace-first p-start |abc "|> "
+                assert= |abc! $ replace-first p-end |abc |!
+                assert= "|你好X世界34" $ replace-first p-num "|你好12世界34" |X
         'string-to-codes $ %{} 'CodeEntry
           :doc "|Convert a string into a list of Unicode scalar character codes."
           :code $ quote $ defn string-to-codes (s)
