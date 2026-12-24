@@ -2,6 +2,8 @@
 
 > Rust library for Calcit runtime.
 
+[Browse `calcit.cirru` online in Calcit Viewer](https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit-regex)
+
 ### 使用者影响
 
 正式版 **0.2.1** 配对 Calcit **0.76.1**，在纯 Static Core 便携命名空间 `regex.nfa` 中新增 `find-first` 与 `replace-first`，补齐零长匹配（`a*`、`^`、`$`）、贪婪/重叠边界与 Unicode 的 Native/JS/WASM 三后端回归测试，保持与 `0.2.0` 完全向后兼容（0 breaking）。
