@@ -24,7 +24,7 @@ jobs:
         with:
           tools: calcit,caps
           deps-file: deps.cirru
-          caps-version: "0.2.0"
+          caps-version: "0.2.1"
 
       - name: Validate Calcit snapshot and types
         run: |
