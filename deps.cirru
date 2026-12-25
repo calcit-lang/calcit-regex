@@ -1,6 +1,6 @@
 
 {} (:calcit-version |>=0.80.1)
-  :version |0.2.2
+  :version |0.3.0
   :dependencies $ {}
   :wasi-components $ {}
     |calcit:regex/ops@0.1.0 $ {}
