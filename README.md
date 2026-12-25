@@ -161,6 +161,25 @@ calcit calcit.cirru wasi -o program.wasm
 wasmtime run -S p3 -W component-model-more-async-builtins=y -W component-model-async-stackful=y program.wasm
 ```
 
+4. 在 Native 后端直接透明调用同一个 `regex.wit` Component（通过 `calcit_wasmtime` 自动桥接，无需 `build.sh` / `rustc`）：
+
+```bash
+CALCIT_WASI_HOST_DYLIB=/path/to/libcalcit_wasmtime.dylib calcit eval --dep ./calcit.cirru '
+ns eval.demo
+  :require
+    regex.wit :refer $ is-match find-first
+do
+  println (is-match |\d+ |abc123)
+  println (find-first |\d+ |a12b34)
+'
+```
+
+运行双后端（WASI 0.3 组合 + Native `calcit_wasmtime` 自动桥接）回归检查：
+
+```bash
+CALCIT_WASI_HOST_DYLIB=/path/to/libcalcit_wasmtime.dylib ./scripts/check-wasi-component.sh
+```
+
 维护者可在修改 `wit/regex.wit` 或 `wasi-component/` 后运行 `./scripts/build-component.sh` 重新构建并核对 SHA-256，并使用 `calcit-bindgen import-wit wit/regex.wit --interface calcit:regex/ops@0.1.0 --ns regex.wit --out generated` 刷新参考绑定。
 
 Compiled patterns use Calcit C-safe opaque resource v1. The dylib keeps each

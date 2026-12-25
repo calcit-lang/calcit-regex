@@ -68,4 +68,5 @@ jobs:
           calcit calcit.cirru docs format-md docs/compiled-patterns.md --check
           calcit calcit.cirru docs check-md README.md --failures-only
           calcit calcit.cirru docs check-md docs/compiled-patterns.md --failures-only
+          bash scripts/check-wasi-component.sh
           calcit --trace-ffi calcit.cirru
