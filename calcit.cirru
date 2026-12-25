@@ -1658,3 +1658,32 @@
       :ns $ %{} 'NsEntry $ :code
         quote $ ns regex.util $ :require
           regex.$meta :refer $ calcit-dirname calcit-filename
+    'regex.wit $ %{} 'FileEntry
+      :defs $ {}
+        'find-all $ %{} 'CodeEntry
+          :doc "|Find all non-overlapping matches of `pattern` in `text` via the portable WASI Component."
+          :code $ quote $ defwasm-import find-all (pattern text) |calcit:regex/ops@0.1.0 |find-all
+          :schema $ quote $ Fn String String
+            -> $ Result (List String) String
+        'find-first $ %{} 'CodeEntry
+          :doc "|Find the first match of `pattern` in `text` via the portable WASI Component, returning None when unmatched."
+          :code $ quote $ defwasm-import find-first (pattern text) |calcit:regex/ops@0.1.0 |find-first
+          :schema $ quote $ Fn String String
+            -> $ Result (Option String) String
+        'is-match $ %{} 'CodeEntry
+          :doc "|Check whether `pattern` matches anywhere in `text` via the portable WASI Component."
+          :code $ quote $ defwasm-import is-match (pattern text) |calcit:regex/ops@0.1.0 |is-match
+          :schema $ quote $ Fn String String
+            -> $ Result Bool String
+        'replace-all $ %{} 'CodeEntry
+          :doc "|Replace all non-overlapping matches of `pattern` in `text` with `replacement` via the portable WASI Component."
+          :code $ quote $ defwasm-import replace-all (pattern text replacement) |calcit:regex/ops@0.1.0 |replace-all
+          :schema $ quote $ Fn String String String
+            -> $ Result String String
+        'split-all $ %{} 'CodeEntry
+          :doc "|Split `text` by all non-overlapping matches of `pattern` via the portable WASI Component."
+          :code $ quote $ defwasm-import split-all (pattern text) |calcit:regex/ops@0.1.0 |split-all
+          :schema $ quote $ Fn String String
+            -> $ Result (List String) String
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns regex.wit
