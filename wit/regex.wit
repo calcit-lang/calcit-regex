@@ -1,0 +1,22 @@
+package calcit:regex@0.1.0;
+
+interface ops {
+  /// Check whether `pattern` matches anywhere in `text`.
+  is-match: func(pattern: string, text: string) -> result<bool, string>;
+
+  /// Find the first match of `pattern` in `text`, returning `none` when unmatched.
+  find-first: func(pattern: string, text: string) -> result<option<string>, string>;
+
+  /// Find all non-overlapping matches of `pattern` in `text`.
+  find-all: func(pattern: string, text: string) -> result<list<string>, string>;
+
+  /// Split `text` by all non-overlapping matches of `pattern`.
+  split-all: func(pattern: string, text: string) -> result<list<string>, string>;
+
+  /// Replace all non-overlapping matches of `pattern` in `text` with `replacement`.
+  replace-all: func(pattern: string, text: string, replacement: string) -> result<string, string>;
+}
+
+world regex-ops {
+  export ops;
+}

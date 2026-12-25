@@ -128,6 +128,41 @@ calcit calcit.cirru test --ns regex.glob --backend native,js,wasm --require-matc
 calcit calcit.cirru test --ns regex.nfa --backend native,js,wasm --require-match
 ```
 
+### Portable WASI 0.3 / WIT Component（零 `build.sh` / 零 `rustc`）
+
+本仓库在 `components/calcit-regex.wasm` 预构建了纯计算（`:capabilities $ #{} :pure`、零 WASI 导入）的便携 WIT Component，实现 `wit/regex.wit` 中的 `calcit:regex/ops@0.1.0` 接口（`is-match`、`find-first`、`find-all`、`split-all`、`replace-all`），并在 `deps.cirru` 的 `:wasi-components` 中附带 SHA-256 校验摘要，同时在 `regex.wit` 命名空间与 `generated/bindings.cirru` 中提供强类型 `defwasm-import` 绑定。
+
+WASI 0.3 消费方无需执行 `build.sh`，也无需本地安装 `rustc`：
+
+1. 在消费方 `deps.cirru` 中依赖 `calcit-lang/calcit-regex` 并运行 `caps`（`caps verify` 自动校验 `components/calcit-regex.wasm` 的 SHA-256 与 Component 二进制格式）。
+2. 在消费方 `calcit.cirru` 的 `:modules` 中引入 `|regex/calcit.cirru`，直接导入 `regex.wit`：
+
+```cirru.no-check
+ns app.main $ :require $ regex.wit :refer (is-match find-first find-all split-all replace-all)
+
+defn main! ()
+  assert= (Result :ok true) (is-match |\d+ |abc123)
+  assert=
+    Result :ok $ Some |12
+    find-first |\d+ |a12b34
+  assert=
+    Result :ok $ [] |12 |34
+    find-all |\d+ |a12b34
+  assert=
+    Result :ok $ [] |a |b |c
+    split-all |[,;]+ |a,b;c
+  assert= (Result :ok |aXbXc) (replace-all |\d+ |a12b34c |X)
+```
+
+3. 使用 `calcit wasi` 自动发现 `:wasi-components` 并静态组合为单一自包含 WASI 0.3 Component（也可通过 `--compose calcit:regex/ops@0.1.0=components/calcit-regex.wasm` 显式指定），再由 Wasmtime 执行：
+
+```bash
+calcit calcit.cirru wasi -o program.wasm
+wasmtime run -S p3 -W component-model-more-async-builtins=y -W component-model-async-stackful=y program.wasm
+```
+
+维护者可在修改 `wit/regex.wit` 或 `wasi-component/` 后运行 `./scripts/build-component.sh` 重新构建并核对 SHA-256，并使用 `calcit-bindgen import-wit wit/regex.wit --interface calcit:regex/ops@0.1.0 --ns regex.wit --out generated` 刷新参考绑定。
+
 Compiled patterns use Calcit C-safe opaque resource v1. The dylib keeps each
 `Regex` in a generation-checked registry; Calcit owns the resource lease and
 releases it automatically after the final reference is dropped. No Rust
